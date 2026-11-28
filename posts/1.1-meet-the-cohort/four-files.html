@@ -79,6 +79,12 @@ function isDark() {
   return !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
 }
 function paint() { document.documentElement.classList.toggle("dark", isDark()); }
+// inside the blog (same site), grow or shrink the iframe to fit, so narrow screens see every card
+function fit() {
+  try { if (window.frameElement) window.frameElement.style.height = Math.ceil(document.body.getBoundingClientRect().height + 16) + "px"; } catch (err) {}
+}
+window.addEventListener("load", fit);
+window.addEventListener("resize", fit);
 paint();
 if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paint);
 try { new MutationObserver(paint).observe(window.parent.document.documentElement, {attributes: true, attributeFilter: ["data-theme"]}); } catch (err) {}

@@ -194,7 +194,7 @@ lined it back up against our own alleles:
 
 <iframe src="/finemap/1.1/alleles.html" title="Allele frequencies before and after harmonising another file's alleles" width="100%" height="490" style="border:0;" loading="lazy"></iframe>
 
-On the left, the file as it arrived: half the variants sit on the diagonal, and the swapped ones
+On the left, the file as it arrived: most variants sit on the diagonal, and the third that were swapped
 form a second diagonal running the other way, a big X. That X is the fingerprint of mixed-up
 alleles, and it is worth plotting for every file you download. On the right, after harmonising,
 everything sits on one line. All 7,237 variants found their partner, every kept effect came back
