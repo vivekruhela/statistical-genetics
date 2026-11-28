@@ -135,7 +135,7 @@ oth = np.arange(n) != one
 fig.add_trace(go.Histogram(x=sc[oth], nbinsx=40, marker=dict(color="rgba(120,120,120,0.55)"),
                            name="other people's genomes", hovertemplate="score %{x}<br>%{y} genomes<extra></extra>"), 1, 2)
 fig.add_trace(go.Scatter(x=[sc[one]], y=[1], mode="markers+text", text=["its own genome"],
-                         textposition="top center", marker=dict(color=COLORS["orange"], size=13, symbol="triangle-down"),
+                         textposition="top left", marker=dict(color=COLORS["orange"], size=13, symbol="triangle-down"),
                          showlegend=False, hoverinfo="skip", textfont=dict(color=COLORS["orange"])), 1, 2)
 for flag, col, name in [(False, "rgba(120,120,120,0.5)", "label correct"), (True, COLORS["orange"], "label swapped")]:
     k = (swap.swapped == flag).to_numpy()

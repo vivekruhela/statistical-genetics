@@ -56,18 +56,16 @@ another, and a careless join can quietly line up the wrong things.
 
 Here is what the files of our cohort actually hold:
 
-<!-- numbers from results/post-1.1-check/r/inventory.tsv, full build -->
-
 | Data | File | One row is | Rows | People |
 |---|---|---|---|---|
-| Genotypes | `genotypes/genome/cohort.pgen` (+ `.pvar`, `.psam`) | a variant | ⟨N_VARIANTS⟩ | 443 |
-| Genotypes at one locus | `genotypes/loci/L01.vcf.gz` | a variant | ⟨N_L01⟩ | 443 |
-| Expression, as downloaded | `geuvadis/GD660.GeneQuantCount.txt.gz` | a gene | ⟨N_GEUV_GENES⟩ | ⟨N_GEUV_PEOPLE⟩ people in 660 libraries |
-| Expression counts | `expression/counts.tsv.gz` | a gene | ⟨N_COUNTS⟩ | 443 |
-| Expression, normalised | `expression/expression_int.tsv.gz` | a gene | ⟨N_INT⟩ | 443 |
+| Genotypes | `genotypes/genome/cohort.pgen` (+ `.pvar`, `.psam`) | a variant | 11,474,202 | 443 |
+| Genotypes at one locus | `genotypes/loci/L01.vcf.gz` | a variant | 7,237 | 443 |
+| Expression, as downloaded | `geuvadis/GD660.GeneQuantCount.txt.gz` | a gene | 53,934 | 462, in 660 libraries |
+| Expression counts | `expression/counts.tsv.gz` | a gene | 47,175 | 443 |
+| Expression, normalised | `expression/expression_int.tsv.gz` | a gene | 14,257 | 443 |
 | Methylation | `methylation/methylation_m.tsv.gz` | a CpG site | 480 | 443 |
 | Clinical | `clinical/clinical.tsv` | a person | 443 | 443 |
-| GWAS summary statistics | `gwas/EUR/trait_q.sumstats.tsv.gz` | a variant | ⟨N_GWAS⟩ | none |
+| GWAS summary statistics, ten loci | `gwas/EUR/trait_q.sumstats.tsv.gz` | a variant | 64,039 | none |
 
 Two things jump out. The files are wildly different sizes: millions of variants, tens of thousands
 of genes, a few hundred CpGs, and a handful of clinical columns. And the last file has no people
@@ -91,7 +89,8 @@ orange dot is the same person in all four.
 
 Top left is the most interesting panel, because it needs *two* files. The gene is *ERAP2*, at our
 locus L01, and its activity depends enormously on one common variant nearby: people with two
-copies of one allele express it strongly, people with two copies of the other barely at all. To
+copies of the A allele express it far more than people with two copies of the G allele, and
+people with one of each sit in between. To
 draw that plot, you have to take each person's genotype from the genotype file and their
 expression from the expression file and put them on the same dot. That one join is an eQTL,
 and post 3.3 is built on it.
@@ -117,9 +116,9 @@ own little cohort:
 | GEUVADIS, as downloaded | `HG00096.1.M_111124_6` | one column per sequencing *library*: person, library number, lab batch |
 
 The GEUVADIS names are the instructive ones. The expression file doesn't describe people, it
-describes *tubes that went into a sequencer*. ⟨N_DUP⟩ people were sequenced more than once, so
-they have two columns, and the build keeps the deeper library. ⟨N_GEUV_NOGENO⟩ people in GEUVADIS
-have no genotypes in our panel, and they are dropped. Only after all that do the 443 expression
+describes *tubes that went into a sequencer*: 660 libraries from 462 people. Many people were
+sequenced more than once, so they have several columns, and the build keeps the deepest library
+of each. Then 19 of the 462 have no genotypes in our files, so they are dropped. Only after all that do the 443 expression
 columns line up with 443 genotype columns.
 
 The build's inventory step reads every file, turns each file's own ID style back into a plain
@@ -144,7 +143,7 @@ studies ask the data themselves.
 
 **The sex check** (left). Women express *XIST*, the RNA that silences their second X; men express
 genes that sit on the Y chromosome. So expression alone tells you a person's sex, and you can
-compare that with the sex in the sample sheet. In our cohort ⟨SEX_RESULT⟩. A disagreement doesn't
+compare that with the sex in the sample sheet. In our cohort the two groups separate cleanly, and the expression of every one of the 443 people agrees with the recorded sex. A disagreement doesn't
 always mean a swap (sex chromosomes have their own biology), but it is the cheapest alarm there is,
 and it catches about half of all swaps for free, because a random swap pairs people of different
 sex half the time.
@@ -152,13 +151,14 @@ sex half the time.
 **The identity check** (middle and right). This one is cleverer. At the strongest eQTLs, a
 person's genotype predicts their expression: we just saw that with *ERAP2*. So take one RNA
 sample, and for every genome in the cohort ask how well that genome's eQTL genotypes predict
-this RNA's expression, over the ⟨N_ID_GENES⟩ strongest eQTL genes. One genome should fit far
-better than the other 442: its own. In the middle panel, ⟨ID_ONE_RESULT⟩.
+this RNA's expression, over the 300 strongest eQTL genes. One genome should fit far
+better than the other 442: its own. In the middle panel, RNA sample HG00122 fits its own genome with a score of 0.39. The best of the other 442 genomes scores 0.12, and most sit close to zero.
 
 On the right, every RNA sample: across, how well it fits the genome it is *labelled* with; up, the
 best fit to anybody else. A correct label sits below the diagonal line. To see what a mistake
-looks like, I swapped the labels of three pairs of RNA samples before running the check. ⟨SWAP_RESULT⟩
-In the data as built, ⟨REAL_RESULT⟩. This is the idea behind tools such as MixupMapper and MBV, which
+looks like, I swapped the labels of three pairs of RNA samples before running the check. All six jump out,
+far above the line, and for each one the best-fitting genome is exactly the person it was swapped
+with. In the data as built, no RNA sample fits anybody else better than the person on its label. This is the idea behind tools such as MixupMapper and MBV, which
 large projects like GTEx run on every sample.
 
 ## Same address, same letter: builds and alleles
@@ -197,12 +197,13 @@ lined it back up against our own alleles:
 On the left, the file as it arrived: half the variants sit on the diagonal, and the swapped ones
 form a second diagonal running the other way, a big X. That X is the fingerprint of mixed-up
 alleles, and it is worth plotting for every file you download. On the right, after harmonising,
-everything sits on one line. ⟨ALLELE_RESULT⟩
+everything sits on one line. All 7,237 variants found their partner, every kept effect came back
+with its correct sign, and only 120 A/T and C/G variants, too close to 50% to call, were dropped.
 
-Notice what the frequencies did there: they decided ⟨N_PALIN⟩ A/T and C/G variants. That only
+Notice what the frequencies did there: they decided 1,030 A/T and C/G variants (about one variant in six is A/T or C/G). That only
 works when the reference frequencies come from the same ancestry as the file. When I settled the
-same variants using our *Yoruba* people's frequencies instead, ⟨YRI_WRONG⟩ of them came out the
-wrong way round. Remember post R's flipped allele, which broke fine-mapping at every locus? This
+same variants using our *Yoruba* people's frequencies instead, 31 of them came out the wrong way
+round: few, but each one an effect with the wrong sign, and nothing in the file to warn you. Remember post R's flipped allele, which broke fine-mapping at every locus? This
 is how that happens.
 
 ## A short checklist

@@ -119,7 +119,7 @@ p2 <- plot_ly() |>
   add_trace(type = "histogram", x = sc[-one], nbinsx = 40, marker = list(color = "rgba(120,120,120,0.55)"),
             name = "other people's genomes", hovertemplate = "score %{x}<br>%{y} genomes<extra></extra>") |>
   add_trace(type = "scatter", mode = "markers+text", x = sc[one], y = 1, text = "its own genome",
-            textposition = "top center", textfont = list(color = COLORS[["orange"]]), showlegend = FALSE,
+            textposition = "top left", textfont = list(color = COLORS[["orange"]]), showlegend = FALSE,
             marker = list(color = COLORS[["orange"]], size = 13, symbol = "triangle-down"), hoverinfo = "skip") |>
   layout(xaxis = c(noz, list(title = "how well the RNA fits each genome",
                              range = c(min(sc, 0) - 0.02, max(sc) + 0.05))),
