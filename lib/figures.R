@@ -16,10 +16,11 @@ base_layout <- function(fig, ...) {
          margin = list(l = 60, r = 20, t = 40, b = 50), ...)
 }
 
-save_figure <- function(fig, path, title, min_width = 640) {
+# extra_js runs after the theme code, with the figure's div as `gd`.
+save_figure <- function(fig, path, title, min_width = 640, extra_js = "") {
   js <- paste(readLines(file.path("lib", "figure_theme.js")), collapse = "\n")
   fig <- config(fig, displayModeBar = FALSE, responsive = TRUE)
-  fig <- onRender(fig, sprintf("function (gd) {\n%s\nstatgenTheme(gd, %d);\n}", js, min_width))
+  fig <- onRender(fig, sprintf("function (gd) {\n%s\nstatgenTheme(gd, %d);\n%s\n}", js, min_width, extra_js))
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   path <- normalizePath(path, mustWork = FALSE)
   saveWidget(fig, path, title = title, background = "transparent",

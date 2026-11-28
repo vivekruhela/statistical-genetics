@@ -21,11 +21,15 @@ def base_layout(**kw):
     return out
 
 
-def save_figure(fig, path, min_width=640):
-    """Write a standalone HTML page that follows the site's light or dark theme."""
+def save_figure(fig, path, min_width=640, extra_js=""):
+    """Write a standalone HTML page that follows the site's light or dark theme.
+
+    extra_js runs after the theme code, with the figure's div as `gd`."""
     with open(_JS) as fh:
         js = fh.read()
     post = js + "\nstatgenTheme(document.getElementById('{plot_id}'), %d);\n" % min_width
+    if extra_js:
+        post += "(function (gd) {\n" + extra_js + "\n})(document.getElementById('{plot_id}'));\n"
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     fig.write_html(path, include_plotlyjs="cdn", full_html=True, post_script=post,
                    config={"displayModeBar": False, "responsive": True})

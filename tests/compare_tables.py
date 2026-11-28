@@ -45,9 +45,9 @@ def compare(a, b):
             if (x[c].isna() != y[c].isna()).any():
                 return f"missing values differ in {c}"
             worst = max(worst, d)
-        elif not (x[c].astype(str) == y[c].astype(str)).all():
+        elif not (x[c].fillna("").astype(str) == y[c].fillna("").astype(str)).all():  # NaN != NaN
             if c in TIE_COLS:
-                n = (x[c].astype(str) != y[c].astype(str)).sum()
+                n = (x[c].fillna("").astype(str) != y[c].fillna("").astype(str)).sum()
                 print(f"     note: {c} differs in {n} of {len(x)} rows (tied variants)")
                 continue
             return f"text column {c} differs"
