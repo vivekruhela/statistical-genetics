@@ -31,7 +31,10 @@ genes = sg.read_genes(f"{meta_dir}/gencode.v39.annotation.gtf.gz")
 genes = genes[genes.gene_type.isin(["protein_coding", "lncRNA"])]
 chr22 = genes[genes.chr == "chr22"]
 other = genes[(genes.chr != "chr22") & genes.chr.str.match(r"^chr\d+$")].sample(1500, random_state=1)
-g = pd.concat([chr22, other]).reset_index(drop=True)
+# sex-chromosome genes, so the sex check of post 1.1 has something to find
+SEX_GENES = ["XIST", "TSIX", "RPS4Y1", "DDX3Y", "UTY", "KDM5D", "EIF1AY", "USP9Y"]
+sexg = genes[genes.gene_name.isin(SEX_GENES) & genes.chr.isin(["chrX", "chrY"])]
+g = pd.concat([chr22, other, sexg]).reset_index(drop=True)
 
 n = len(people)
 log_mu = rng.normal(5, 2, len(g))
@@ -41,6 +44,12 @@ lab = rng.integers(0, 7, n)
 lab_eff = rng.normal(0, 0.15, (len(g), 7))
 depth = rng.lognormal(0, 0.25, n)
 eta = log_mu[:, None] + lab_eff[:, lab] + rng.normal(0, 0.3, (len(g), n)) + np.log(depth)[None, :]
+
+# female-only XIST/TSIX, male-only chrY genes (near zero in the other sex)
+female = cohort.set_index("sample").loc[people, "sex"].to_numpy() == "female"
+for i in np.flatnonzero(g.gene_name.isin(SEX_GENES).to_numpy()):
+    on = female if g.loc[i, "gene_name"] in ("XIST", "TSIX") else ~female
+    eta[i] = np.where(on, rng.normal(7, 0.4, n), rng.normal(-1.5, 0.5, n)) + np.log(depth)
 
 # planted cis-eQTLs: 60 chr22 genes, one variant within 200 kb of the TSS
 samples_arg = ",".join(people)
