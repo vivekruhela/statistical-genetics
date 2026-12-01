@@ -122,3 +122,23 @@ test_that("scan_genotypes (block by block) matches read_traw + residualise + uni
   expect_equal(unname(got$g), unname(expect), tolerance = 1e-12)
   expect_equal(colnames(got$g), ord)
 })
+
+test_that("det_unif is uniform-looking and matches the Python values", {
+  u <- det_unif(3, 0:4)
+  expect_equal(u, c(0.068179583875462413, 0.66659571439959109, 0.55410453979857266,
+                    0.29427993693388999, 0.35108257993124425), tolerance = 0)
+  v <- det_unif(8, 1:100000)
+  expect_true(all(v > 0 & v < 1))
+  expect_lt(abs(mean(v) - 0.5), 0.005)
+})
+
+test_that("write_bed and read_bed round-trip, missing calls included", {
+  g <- matrix(c(0L, 1L, 2L, NA, 2L, 1L, 0L, 0L, NA, 1L, 2L, 2L, 1L, 0L), 2, 7)
+  p <- tempfile()
+  writeLines(paste0("0 S", 1:7, " 0 0 1 -9"), paste0(p, ".fam"))
+  writeLines(c("1\tv1\t0\t1\tA\tG", "1\tv2\t0\t2\tC\tT"), paste0(p, ".bim"))
+  con <- bed_open(p); write_bed(g, con); close(con)
+  expect_identical(read_bed(p), g)
+  expect_identical(read_bed(p, 2L, 2L), g[2, , drop = FALSE])
+  expect_equal(file.size(paste0(p, ".bed")), 3 + 2 * 2)
+})
