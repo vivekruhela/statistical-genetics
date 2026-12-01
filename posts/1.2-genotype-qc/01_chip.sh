@@ -7,6 +7,8 @@
 # Writes OUT/chip/clean.{bed,bim,fam}: PLINK 1 files with the true genotypes and recorded sex.
 # Step 3 (03_messy_lab) then makes the messy copy that the QC has to clean.
 #   CHRX_REGION=chrX:10000000-40000000  fetch only part of X (quick trials; default: all of it)
+#   FETCH_ONLY=1   only fetch chromosome X and stop (for clusters whose compute nodes have no internet:
+#                  run this on the login node first; it is light, mostly waiting on the download)
 # Needs plink2 and bcftools (both conda environments have them) and internet for the X fetch
 # (about 1 GB is streamed once; the result is kept in DATA/work/chrX/).
 # Usage: bash posts/1.2-genotype-qc/01_chip.sh data results/post-1.2
@@ -39,6 +41,7 @@ if [[ ! -s "$X.csi" ]]; then
   mv "$X.tmp" "$X"
   bcftools index -f "$X"
 fi
+[[ -n ${FETCH_ONLY:-} ]] && { echo "chromosome X is in $X"; exit 0; }
 
 # the autosomal chip: N_CHIP variants at random (fixed seed), or all of them if there are fewer
 NA=$(grep -vc '^#' "$C/genotypes/genome/cohort.pvar")
