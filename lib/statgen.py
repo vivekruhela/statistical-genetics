@@ -438,3 +438,61 @@ def ld_check(z, R, n, r_tol=1e-8):
     Pz = P @ z
     return pd.DataFrame({"z": z, "expected": z - Pz / pd_, "sd": np.sqrt(1 / pd_),
                          "z_std_diff": Pz / np.sqrt(pd_), "s": s})
+
+
+# ---- reproducible "random" numbers shared by R and Python ----------------------------------------
+def det_unif(stream, k):
+    """A number in (0, 1) for each integer k (k < 2^31), identical to det_unif() in lib/statgen.R.
+
+    A counter-based hash in exact integer arithmetic, so R and Python plant exactly the same
+    things (post 1.2)."""
+    M = 2 ** 31
+    x = (np.asarray(k, dtype=np.int64) + stream * 1000003) % M
+    for r in range(1, 5):
+        x = x ^ (x >> 13)
+        x = (x * 1664525 + 1013904223 + r) % M
+        x = x ^ (x >> 17)
+    return (x + 0.5) / M
+
+
+# ---- PLINK 1 binary genotypes (.bed) ----------------------------------------------------------
+def bed_bytes(n):
+    return (n + 3) // 4
+
+
+def read_bed(prefix, start=0, stop=None, n=None):
+    """Variants start..stop-1 (0-based) of a .bed as a variants x people float array of A1 counts
+    (column 5 of the .bim): 0, 1, 2 or NaN for missing."""
+    if n is None:
+        with open(prefix + ".fam") as fh:
+            n = sum(1 for _ in fh)
+    if stop is None:
+        with open(prefix + ".bim") as fh:
+            stop = sum(1 for _ in fh)
+    nb = bed_bytes(n)
+    with open(prefix + ".bed", "rb") as fh:
+        if fh.read(3) != b"\x6c\x1b\x01":
+            raise ValueError(f"{prefix}.bed is not a variant-major PLINK 1 .bed")
+        fh.seek(3 + start * nb)
+        b = np.frombuffer(fh.read((stop - start) * nb), dtype=np.uint8).reshape(stop - start, nb)
+    code = np.stack([(b >> (2 * s)) & 3 for s in range(4)], axis=2).reshape(stop - start, nb * 4)[:, :n]
+    return np.array([2.0, np.nan, 1.0, 0.0])[code]   # 00 hom A1, 01 missing, 10 het, 11 hom A2
+
+
+def bed_open(prefix):
+    fh = open(prefix + ".bed", "wb")
+    fh.write(b"\x6c\x1b\x01")
+    return fh
+
+
+def write_bed(g, fh):
+    """Append a variants x people array of A1 counts (NaN = missing) to a .bed opened by bed_open."""
+    g = np.asarray(g, dtype=float)
+    m, n = g.shape
+    nb = bed_bytes(n)
+    code = np.full((m, nb * 4), 0, dtype=np.uint8)
+    gi = np.where(np.isnan(g), 3, g).astype(np.int64)
+    code[:, :n] = np.array([3, 2, 0, 1], dtype=np.uint8)[gi]     # 0 -> 11, 1 -> 10, 2 -> 00, NA -> 01
+    code = code.reshape(m, nb, 4)
+    b = code[:, :, 0] | (code[:, :, 1] << 2) | (code[:, :, 2] << 4) | (code[:, :, 3] << 6)
+    fh.write(b.astype(np.uint8).tobytes())

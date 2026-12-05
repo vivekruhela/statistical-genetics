@@ -1,4 +1,5 @@
 """Unit tests for lib/statgen.py (pytest), mirroring tests/test_lib.R."""
+import os
 import sys
 
 import numpy as np
@@ -150,3 +151,26 @@ def test_scan_genotypes_matches_one_shot(tmp_path):
     info2, g2 = sg.scan_genotypes(f, order, cv, block=3)
     assert info2["id"].to_list() == info["id"].to_list()
     assert np.allclose(g2, expect, atol=1e-12)
+
+
+def test_det_unif_matches_r():
+    u = sg.det_unif(3, np.arange(5))
+    assert u.tolist() == [0.068179583875462413, 0.66659571439959109, 0.55410453979857266,
+                          0.29427993693388999, 0.35108257993124425]
+    v = sg.det_unif(8, np.arange(1, 100001))
+    assert ((v > 0) & (v < 1)).all() and abs(v.mean() - 0.5) < 0.005
+
+
+def test_bed_round_trip(tmp_path):
+    g = np.array([[0, 2, 1, 2, np.nan, 0, 1], [1, np.nan, 0, 1, 2, 2, 0]], dtype=float)
+    p = str(tmp_path / "x")
+    with open(p + ".fam", "w") as fh:
+        fh.writelines(f"0 S{i} 0 0 1 -9\n" for i in range(1, 8))
+    with open(p + ".bim", "w") as fh:
+        fh.write("1\tv1\t0\t1\tA\tG\n1\tv2\t0\t2\tC\tT\n")
+    fh = sg.bed_open(p)
+    sg.write_bed(g, fh)
+    fh.close()
+    assert np.array_equal(sg.read_bed(p), g, equal_nan=True)
+    assert np.array_equal(sg.read_bed(p, 1, 2), g[1:2], equal_nan=True)
+    assert os.path.getsize(p + ".bed") == 3 + 2 * 2

@@ -416,3 +416,56 @@ ld_check <- function(z, R, n, r_tol = 1e-8) {
   Pz <- as.vector(P %*% z)
   data.table(z = z, expected = z - Pz / pd, sd = sqrt(1 / pd), z_std_diff = Pz / sqrt(pd), s = s)
 }
+
+# ---- reproducible "random" numbers shared by R and Python ----------------------------------------
+# A counter-based hash: det_unif(stream, k) gives a number in (0, 1) for each integer k (k < 2^31),
+# the same in R and in Python (lib/statgen.py), because it uses only integer arithmetic that is
+# exact in double precision. Used where both tracks must plant exactly the same thing (post 1.2).
+det_unif <- function(stream, k) {
+  M <- 2^31
+  x <- (as.numeric(k) + stream * 1000003) %% M
+  for (r in 1:4) {
+    x <- as.numeric(bitwXor(as.integer(x), as.integer(x %/% 8192)))        # x ^ (x >> 13)
+    x <- (x * 1664525 + 1013904223 + r) %% M
+    x <- as.numeric(bitwXor(as.integer(x), as.integer(x %/% 131072)))      # x ^ (x >> 17)
+  }
+  (x + 0.5) / M
+}
+
+# ---- PLINK 1 binary genotypes (.bed) ----------------------------------------------------------
+# Genotypes as counts of the A1 allele (column 5 of the .bim): 0, 1, 2 or NA (missing).
+# read_bed(prefix, from, to) reads variants from..to (1-based) as a variants x people matrix.
+bed_bytes <- function(n) (n + 3L) %/% 4L
+read_bed <- function(prefix, from = 1L, to = NULL) {
+  n <- length(readLines(paste0(prefix, ".fam")))
+  if (is.null(to)) to <- length(readLines(paste0(prefix, ".bim")))
+  nb <- bed_bytes(n); m <- to - from + 1L
+  con <- file(paste0(prefix, ".bed"), "rb"); on.exit(close(con))
+  magic <- readBin(con, "raw", 3)
+  stopifnot(identical(magic, as.raw(c(0x6c, 0x1b, 0x01))))
+  if (from > 1L) seek(con, 3 + (from - 1) * nb)
+  b <- as.integer(readBin(con, "raw", m * nb))
+  b <- matrix(b, nb, m)
+  code <- matrix(0L, nb * 4L, m)
+  for (s in 0:3) code[seq.int(s + 1L, nb * 4L, 4L), ] <- bitwAnd(bitwShiftR(b, 2L * s), 3L)
+  code <- code[seq_len(n), , drop = FALSE]
+  g <- c(2L, NA, 1L, 0L)[code + 1L]                 # 00 hom A1, 01 missing, 10 het, 11 hom A2
+  t(matrix(g, n, m))
+}
+# write_bed(g, con): append a variants x people matrix of A1 counts to an open .bed connection
+# (open it with bed_open(prefix), which writes the 3-byte header).
+bed_open <- function(prefix) {
+  con <- file(paste0(prefix, ".bed"), "wb")
+  writeBin(as.raw(c(0x6c, 0x1b, 0x01)), con)
+  con
+}
+write_bed <- function(g, con) {
+  n <- ncol(g); nb <- bed_bytes(n)
+  code <- c(3L, 2L, 0L)[t(g) + 1L]                  # A1 count 0 -> 11, 1 -> 10, 2 -> 00
+  code[is.na(code)] <- 1L
+  code <- matrix(code, n, nrow(g))
+  if (nb * 4L > n) code <- rbind(code, matrix(0L, nb * 4L - n, nrow(g)))
+  b <- matrix(0L, nb, nrow(g))
+  for (s in 0:3) b <- b + bitwShiftL(code[seq.int(s + 1L, nb * 4L, 4L), , drop = FALSE], 2L * s)
+  writeBin(as.raw(b), con)
+}
