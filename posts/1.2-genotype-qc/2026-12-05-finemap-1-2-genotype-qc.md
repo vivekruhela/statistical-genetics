@@ -9,9 +9,6 @@ tags: ["fine-mapping", "quality control", "genotyping arrays", "Hardy-Weinberg",
 draft: true
 ---
 
-<!-- NUMBERS: from the chromosome 22 test build (60,000 + 3,000 chip variants). Replace with the full run's
-     qc_steps.tsv, qc_shortcuts.tsv, qc_planted.tsv, gwas_summary.tsv and gwas_hits.tsv before publishing. -->
-
 [![Code](https://img.shields.io/badge/code-GitHub-181717?logo=github)](https://github.com/vivekruhela/statistical-genetics/tree/main/posts/1.2-genotype-qc)
 [![Languages](https://img.shields.io/badge/code-R%20%2B%20Python-2f6f9f)](https://github.com/vivekruhela/statistical-genetics)
 [![License](https://img.shields.io/badge/license-MIT-blue)](https://github.com/vivekruhela/statistical-genetics/blob/main/LICENSE)
@@ -111,10 +108,10 @@ the poor probes.
 
 Two thresholds, two passes. First I drop variants with a call rate below 95%, a loose cut, so
 that a few hundred terrible probes don't drag down everybody's personal call rate. Then I drop
-people below 98%. Then variants again, now at 98%. In our data the first pass removed 627
+people below 98%. Then variants again, now at 98%. In our data the first pass removed 2,625
 variants, every one of them planted; the people step removed all 5 poor DNA samples and nobody
-else; and the second variant pass took the rest of the poor probes, 110 more. Not one innocent
-person or variant was lost.
+else; and the second variant pass took 584 more bad probes. Not one innocent person or variant
+was lost.
 
 Why not just drop anything with a single failed call? Because a failed call is usually innocent:
 the 0.2% background rate means every person and every variant has a few. The thresholds are set
@@ -134,20 +131,21 @@ woman). The usual rule calls a person female when F is below 0.2 and male above 
 <iframe src="/finemap/1.2/people.html" title="Heterozygosity of every person by ancestry, and the chromosome X sex check" width="100%" height="490" style="border:0;" loading="lazy"></iframe>
 
 Look at the right panel. Recorded women cluster around 0, recorded men in a tight line at 1. Two
-dots are in the wrong place: a "woman" at 1 and a "man" near 0. Those are our two sample-sheet
-errors. The check doesn't tell you *what* went wrong (a swapped label, a typo, or rarely a person
+"women" sit up at 1 with the men: no heterozygous X variants at all. Those are our two sample-sheet
+errors, two men whose sex was written down wrong. The check doesn't tell you *what* went wrong (a swapped label, a typo, or rarely a person
 whose sex chromosomes are unusual), only that the sheet and the DNA disagree, and that someone has
 to look before the person stays in.
 
-Notice the two men in between, at 0.34 and 0.52. They have heterozygous calls on X that a man
-can't have. Hold that thought.
+Notice three more dots that look odd without failing the rule. One man sits at 0.75, a little
+below the others: he has a few heterozygous calls on X that a man can't have. And two women sit
+well below zero, *more* heterozygous than a woman should be. Hold that thought.
 
 ## Two people in one tube: heterozygosity
 
 What happens when a tube holds DNA from two people? Wherever the two differ, the chip sees both
 alleles and calls a heterozygote. So a contaminated sample has *too many* heterozygous calls. (That
-is why those two men were in no-man's land in the sex check: some of the X heterozygotes came from
-somebody else.) Too *few* heterozygous calls can mean the opposite: parents who are related, or a
+is what the three odd dots in the sex check were: some of their X heterozygotes came from somebody
+else.) Too *few* heterozygous calls can mean the opposite: parents who are related, or a
 population that went through a bottleneck.
 
 So the next check is each person's **heterozygosity**: the share of their calls that are
@@ -158,16 +156,16 @@ any others, so the Yoruba are heterozygous at about 20% of these variants, the E
 16%.
 
 If you apply one rule to everybody, the dashed lines, the mean sits between the two clouds and the
-spread is huge. A contaminated European at 21% looks perfectly normal, because plenty of honest
-Yoruba are at 21%. That pooled rule caught only 1 of our 3 contaminated samples. Applied within
-each ancestry, the shaded bands, it caught all 3.
+spread is huge. A European with 15% of someone else's DNA in her tube sits at 22.1%, a hair inside
+the pooled line, and looks perfectly normal, because plenty of honest Yoruba are near 22%. The one
+with 8% contamination, at 19%, is nowhere near it. That pooled rule caught only 1 of our 3
+contaminated samples, the Yoruba one at 28%. Applied within each ancestry, the shaded bands, it
+caught all 3, and nobody else.
 
-It also flagged 2 people we never touched: two Europeans with unusually *low* heterozygosity. That
-is not an error in the data. One of them is from Finland, a population that went through a
-bottleneck, and some people simply carry long stretches of identical DNA from both parents (posts
-2.4 and 2.5 are about exactly that). Whether to drop such people depends on the question; for an
-association study most groups do, because they are outliers, not because they are wrong. It is a
-good reminder that a QC flag is a reason to look, not a verdict.
+Heterozygosity can also be too *low*: in children of related parents, or in populations that went
+through a bottleneck, long stretches of DNA are identical on both copies (posts 2.4 and 2.5 are
+about exactly that). Nobody in our cohort fell below the band, but when somebody does, it is a
+reason to look, not a verdict: their genotypes may be perfectly good.
 
 ## Is the question broken? Hardy-Weinberg
 
@@ -190,8 +188,8 @@ On the left is what happens if you test everyone at once. The *grey* variants pe
 line, hundreds of innocent variants with tiny p-values. Nothing is wrong with them. Mixing two
 populations with different allele frequencies always produces too few heterozygotes compared with
 the pooled frequency, an old result called the Wahlund effect [@10]. Testing everyone together
-flagged 550 variants, and 363 of them were innocent. Testing within each ancestry flagged 120, and
-only 3 were innocent (at a threshold of $p < 10^{-6}$ you expect a few by chance).
+flagged 2,033 variants, and 1,327 of them were innocent. Testing within each ancestry flagged 409,
+and only 7 were innocent (across a quarter of a million tests, a handful of false alarms is to be expected).
 
 Why controls? Because in cases, a variant that truly *causes* the disease can be out of
 equilibrium for a real reason: cases are selected for carrying risk alleles. So cases get only a
@@ -204,9 +202,10 @@ Last, the problem I warned you about. Our bad-batch probes fail, or miscall hete
 the plates that hold the cases. Two checks look for it. The case-only Hardy-Weinberg test, above.
 And a test of whether a variant's call rate differs between cases and controls (Fisher's exact
 test), because a probe that fails more in one batch leaves more holes in that group. Together
-with the call-rate cuts, they caught 80 of the 195 bad-batch probes.
+with the call-rate cuts, they caught 380 of the 771 bad-batch probes. (The Fisher test itself
+caught none on its own: every probe it would have flagged had already gone at the call-rate cut.)
 
-Eighty of 195. The rest, in our data, are probes where the batch shifted a share of heterozygotes
+That leaves 391, about half. They are probes where the batch shifted a share of heterozygotes
 without failing many calls, and where the shift was too small to break Hardy-Weinberg in a few
 hundred cases. They pass every check, and each one carries a small, systematic difference between
 cases and controls, which is precisely what an association test is built to find. We'll see the
@@ -218,18 +217,19 @@ Because we planted everything, we can grade the whole pipeline:
 
 | Step | Check | Removed | Planted | Innocent |
 |---|---|---|---|---|
-| 1 | variant call rate below 95% | 627 variants | 627 | 0 |
+| 1 | variant call rate below 95% | 2,625 variants | 2,625 | 0 |
 | 2 | person call rate below 98% | 5 people | 5 | 0 |
-| 3 | variant call rate below 98% | 110 variants | 110 | 0 |
+| 3 | variant call rate below 98% | 584 variants | 584 | 0 |
 | 4 | sex check on chromosome X | 2 people | 2 | 0 |
-| 5 | heterozygosity, within ancestry | 5 people | 3 | 2 |
-| 6 | Hardy-Weinberg in controls, $p < 10^{-6}$ | 120 variants | 117 | 3 |
-| 7 | Hardy-Weinberg in cases, $p < 10^{-10}$ | 15 variants | 15 | 0 |
-| 8 | call rate differs between cases and controls | 4 variants | 4 | 0 |
-| 9 | minor allele frequency below 1% | 4,876 variants | 45 | 4,831 |
+| 5 | heterozygosity, within ancestry | 3 people | 3 | 0 |
+| 6 | Hardy-Weinberg in controls, $p < 10^{-6}$ | 409 variants | 402 | 7 |
+| 7 | Hardy-Weinberg in cases, $p < 10^{-10}$ | 25 variants | 25 | 0 |
+| 8 | call rate differs between cases and controls | 0 variants | 0 | 0 |
+| 9 | minor allele frequency below 1% | 20,727 variants | 182 | 20,545 |
 
-Every planted person was caught: all 5 poor samples, all 3 contaminated ones, both sheet errors.
-Every poor probe was caught. Of the probes that miscall heterozygotes, 156 of 252 were caught; the
+Every planted person was caught: all 5 poor samples, all 3 contaminated ones, both sheet errors,
+and not one innocent person was lost. All but 3 of the 2,884 poor probes were caught. Of the probes
+that miscall heterozygotes, 557 of 992 were caught; the
 rest are mostly rare variants, where there are only a handful of heterozygotes to lose, too few for
 the Hardy-Weinberg test to notice.
 
@@ -238,7 +238,7 @@ people, a handful of carriers at most. It is not wrong, just nearly useless for 
 rare variants are where genotype calling is least reliable, so most studies drop them. They are
 the only big group of innocents, and losing them costs almost nothing.
 
-After QC we keep 450 of 462 people and 57,248 of 63,000 variants.
+After QC we keep 433 of 443 people and 233,630 of 258,000 variants.
 
 ## Why it matters: one scan, before and after
 
@@ -247,12 +247,14 @@ adjusted for sex and ancestry, on the chip as it came from the lab and again aft
 
 <iframe src="/finemap/1.2/gwas.html" title="Manhattan plots of the same association scan before and after QC" width="100%" height="520" style="border:0;" loading="lazy"></iframe>
 
-Before QC, the scan finds 8 variants with $p < 10^{-5}$, and one crosses the genome-wide line of
-$5 \times 10^{-8}$. Six of those 8 are bad-batch probes: not biology, but plates. After QC, five of
-the six are gone. If you were writing this up, five of your "findings" would have been artefacts.
+Before QC, the scan finds 40 variants with $p < 10^{-5}$, and 10 cross the genome-wide line of
+$5 \times 10^{-8}$, on eight different chromosomes. Every one of the 40 is a bad-batch probe: not
+biology, but plates. Notice how ordinary the top panel looks otherwise. The bulk of the scan is
+flat (the genomic inflation factor, which post 2.1 explains, is 1.00), so nothing on the surface
+says "artefact". If you were writing this up, you would have ten genome-wide "discoveries".
 
-And one survives, at $p = 6 \times 10^{-8}$, just under the line. It is a bad-batch probe that
-passed every check. This is the real lesson of the post: **QC cannot rescue a confounded design.**
+After QC, 37 of the 40 are gone. And three survive, one of them above the genome-wide line at
+$p = 1.7 \times 10^{-8}$. They are bad-batch probes that passed every check. This is the real lesson of the post: **QC cannot rescue a confounded design.**
 When cases and controls are genotyped separately, every small technical difference between the
 batches turns into a difference between cases and controls. A study famously had to retract a
 headline result for this reason: the cases and controls had been genotyped partly on different
