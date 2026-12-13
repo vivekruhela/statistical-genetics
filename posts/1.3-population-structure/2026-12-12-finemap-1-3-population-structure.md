@@ -187,16 +187,19 @@ Now the experiment. I made up a trait for our unrelated people with two ingredie
   and 56% in our Yoruba.
 
 Then I ran the same linear association scan across every common variant in the genome, about
-5.7 million of them, first with no correction at all.
+5.7 million of them, first with no correction at all:
 
-This is the chopsticks gene, many times over. With no correction, the scan finds 56,571
+<iframe src="/finemap/1.3/manhattan.html" title="Manhattan plots of the scan with no correction and with ten principal components" width="100%" height="620" style="border:0;" loading="lazy"></iframe>
+
+The top panel is the chopsticks gene, many times over. With no correction, the scan finds 56,571
 genome-wide hits, and 56,548 of them are nowhere near the causal variant; they fall in 314
 separate places across the genome. Every one of them is a variant whose frequency differs between
-the Yoruba and the Europeans, or among the Europeans. The real causal variant is there, at
+the Yoruba and the Europeans, or among the Europeans. The real causal variant, in orange, is there, at
 $p \approx 1.5 \times 10^{-12}$, but it's one peak among 315, with nothing to tell it apart from
 the false ones.
 
-Run the same scan with the first ten PCs as covariates and the false hits are gone. All 13 hits
+The bottom panel is the same scan with the first ten PCs as covariates. The false hits are gone:
+all 13 hits
 left sit at the causal variant, which stands alone at $p \approx 2 \times 10^{-13}$.
 
 A good single number for how much a scan is distorted is the **genomic inflation factor**,
