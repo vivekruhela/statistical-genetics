@@ -195,11 +195,14 @@ f4 = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.08,
 for row, tag in [(1, "none"), (2, "pc10")]:
     r = keepers[tag]
     mlp = -np.log10(r.p.to_numpy())
-    sel = (mlp > 2) | (np.arange(len(r)) % 100 == 0)
-    r, mlp = r[sel], mlp[sel]
+    # millions of points will not fit in a web page: keep one variant per 2 Mb x 0.2 (-log10 p) cell,
+    # which draws the same picture, and every variant near the causal one
+    near = (r.chr == cchr).to_numpy() & (np.abs(r.pos.to_numpy() - cpos) <= WINDOW)
+    cell = pd.DataFrame({"c": r.chr.to_numpy(), "x": r.pos.to_numpy() // 2_000_000, "y": np.round(mlp / 0.2)})
+    sel = near | ~cell.duplicated().to_numpy()
+    r, mlp, near = r[sel], mlp[sel], near[sel]
     gx = r.pos.to_numpy() + offset.loc[r.chr].to_numpy()
     odd = np.array([chroms.index(c) % 2 for c in r.chr])
-    near = (r.chr == cchr).to_numpy() & (np.abs(r.pos.to_numpy() - cpos) <= WINDOW)
     for sel2, col, name in [((odd == 0) & ~near, COLORS["blue"], "variant"), ((odd == 1) & ~near, "#6da7ec", "variant"),
                             (near, COLORS["orange"], "within 1 Mb of the causal variant")]:
         f4.add_trace(go.Scattergl(x=gx[sel2], y=mlp[sel2], mode="markers", name=name,

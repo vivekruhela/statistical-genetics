@@ -161,13 +161,13 @@ for (gname in c("unrelated pair", "planted: duplicate", "planted: parent-offspri
                   showlegend = FALSE, xaxis = "x2", yaxis = "y2", marker = list(color = kk$col, size = sz), text = kk$text,
                   hovertemplate = "%{text}<br>KING %{x:.3f}, GRM %{y:.3f}<extra></extra>")
 }
-cut_lines <- c(lapply(CUTS, function(c) list(type = "line", xref = "x domain", yref = "y", x0 = 0, x1 = 1, y0 = c, y1 = c,
+cut_lines <- c(lapply(unname(CUTS), function(c) list(type = "line", xref = "x domain", yref = "y", x0 = 0, x1 = 1, y0 = c, y1 = c,
                                              line = list(color = INK2, dash = "dot", width = 1))),
                list(list(type = "line", xref = "x2", yref = "y2", x0 = -0.1, x1 = 0.55, y0 = -0.1, y1 = 0.55,
                          line = list(color = INK2, dash = "dash", width = 1))))
 labels <- c(mapply(function(lab, c) list(text = lab, x = 1, y = c, xref = "x domain", yref = "y", xanchor = "right",
                                          yanchor = "bottom", showarrow = FALSE, font = list(size = 10, color = INK2)),
-                   c("3rd", "2nd", "1st", "duplicate"), CUTS, SIMPLIFY = FALSE),
+                   c("3rd", "2nd", "1st", "duplicate"), CUTS, SIMPLIFY = FALSE, USE.NAMES = FALSE),
             list(list(text = "Who is related?", x = 0, y = 1.08, xref = "paper", yref = "paper", xanchor = "left",
                       showarrow = FALSE, font = list(size = 14)),
                  list(text = "Two ways to measure it", x = 0.56, y = 1.08, xref = "paper", yref = "paper",

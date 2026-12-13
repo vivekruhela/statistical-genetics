@@ -6,12 +6,8 @@ series: finemap
 part: "1.3"
 summary: "Why people of different ancestry, and people from the same family, can fool an association scan, and the standard tools for seeing both: Fst, KING kinship and principal component analysis. We plant a family and a trait with a real cause, then watch a scan find false hits and lose them again as we correct for ancestry."
 tags: ["fine-mapping", "population structure", "relatedness", "PCA", "kinship", "confounding", "statistical genetics", "tutorial"]
-draft: true
+draft: false
 ---
-
-<!-- REVIEW NOTE (remove before publishing): every number written as [[RUN: ...]] comes from the
-     full run on the server (sbatch posts/1.3-population-structure/run.sbatch data). Fill them in
-     from results/post-1.3-check/py/*.tsv. -->
 
 [![Code](https://img.shields.io/badge/code-GitHub-181717?logo=github)](https://github.com/vivekruhela/statistical-genetics/tree/main/posts/1.3-population-structure)
 [![Languages](https://img.shields.io/badge/code-R%20%2B%20Python-2f6f9f)](https://github.com/vivekruhela/statistical-genetics)
@@ -78,14 +74,15 @@ we'll use for the rest of the post (common ones, thinned so that no two are stro
 
 | | British | Finnish | Tuscan | Yoruba |
 |---|---|---|---|---|
-| **Utah (CEU)** | [[RUN: fst CEU GBR]] | [[RUN]] | [[RUN]] | [[RUN]] |
-| **British** | | [[RUN]] | [[RUN]] | [[RUN]] |
-| **Finnish** | | | [[RUN]] | [[RUN]] |
-| **Tuscan** | | | | [[RUN]] |
+| **Utah (CEU)** | 0.0003 | 0.0060 | 0.0033 | 0.098 |
+| **British** | | 0.0065 | 0.0037 | 0.099 |
+| **Finnish** | | | 0.011 | 0.100 |
+| **Tuscan** | | | | 0.096 |
 
-Two things to notice. Between any two European groups Fst is tiny, well under 1%, and the Finns
-stand a little apart from the rest (a small founding population, long ago). Between Europeans and
-Yoruba it is about ten times larger. These numbers sound small, but across hundreds of thousands
+Two things to notice. Between any two European groups Fst is tiny, about 1% at most (Finns
+against Tuscans), and Utah and British are practically one population. The Finns stand a little
+apart from the rest (a small founding population, long ago). Between Europeans and Yoruba it is
+about 10%, many times larger than any gap inside Europe. These numbers sound small, but across hundreds of thousands
 of variants they are more than enough to sink a scan, as we'll see.
 
 ## Who is related? Kinship
@@ -128,19 +125,20 @@ cloud at zero. The planted family sits exactly where it should: the duplicate at
 parent-child pairs at 0.25 with *no* opposite homozygotes at all, the full siblings at 0.25 too
 but with a few percent of opposite homozygotes (siblings can inherit different alleles from both
 parents), and the three second-degree pairs at 0.125. KING found all 11 planted pairs and put each
-in the right degree: [[RUN: relatives_summary KING planted_found of planted_pairs]].
+in the right degree: 11 out of 11.
 
 On the right, the GRM built from pooled frequencies against KING. For the European pairs the two
-agree. For the Yoruba pairs, the GRM floats up: [[RUN: relatives_summary GRM real_flagged_both_yri]]
-pairs of unrelated Yoruba look like third-degree relatives or closer, against
-[[RUN: relatives_summary KING real_pairs_flagged]] real pairs that KING flags in the whole cohort.
-That's population structure masquerading as family.
+agree. For the Yoruba pairs, the GRM floats up: all 3,916 pairs of our 89 Yoruba look like
+third-degree relatives or closer, every single one, against 3 real pairs that KING flags in the
+whole cohort. That's population structure masquerading as family.
 
-Among our real people, KING found [[RUN: relatives_real.tsv, number of pairs and their degrees]].
-For the rest of the post I keep one person from every pair closer than second degree (KING above
-0.0884), dropping [[RUN: number dropped]] people; that list is `keep_unrelated.txt`. Why second
+Among our real people, KING found three pairs of third-degree relatives, all British, with
+kinship 0.081, 0.074 and 0.048, about what first cousins share. For the rest of the post I keep one
+person from every pair that is second-degree or closer (KING above 0.0884). None of our real
+people are that close, so nobody is dropped and `keep_unrelated.txt` holds all 443. Why second
 degree? Closer relatives distort PCA and inflate a scan; more distant ones are many and their
-effect is small, and a mixed model (below) handles them better than removing people.
+effect is small, and a mixed model (below) handles them better than removing people. The three
+cousin pairs stay in, and we'll meet them again in a minute.
 
 ## Where does each person sit? PCA
 
@@ -150,8 +148,9 @@ person gets a score on each axis, a **principal component** (PC). In genetics th
 always trace ancestry, because ancestry shifts thousands of variants in the same direction at once.
 
 Two details matter. First, I fit the PCA on the unrelated people only. A family is a group of
-people with very similar genotypes, and PCA happily spends an axis on it. The relatives I dropped
-are then *projected* onto the axes the others defined, so they get scores too. Second, the variants
+people with very similar genotypes, and PCA happily spends an axis on it. Anyone dropped as a
+relative is then *projected* onto the axes the others defined, so they get scores too (here that is
+nobody, since nobody was dropped). Second, the variants
 are thinned and a few long stretches of the genome where variants travel together for unusual
 reasons are left out (the MHC, two inversions on chromosomes 8 and 17, and the lactase region),
 otherwise a PC can end up describing one region instead of ancestry [@10].
@@ -159,15 +158,21 @@ otherwise a PC can end up describing one region instead of ancestry [@10].
 <iframe src="/finemap/1.3/pca.html" title="Principal components of the whole cohort, and of the Europeans alone" width="100%" height="500" style="border:0;" loading="lazy"></iframe>
 
 On the left, everyone. PC1 is Africa against Europe: the Yoruba on one side, all four European
-groups on the other, and it alone explains [[RUN: pca_eigen PC1 variance_share]] of the variation
-the PCA sees. PC2 then starts to pull the Europeans apart. On the right, the same analysis with the
+groups on the other, and it alone explains 5.7% of the variation the PCA sees, eight times more
+than PC2. PC2 then starts to pull the Europeans apart, Finns at one end and Tuscans at the other,
+and PC3 separates the British and Utah groups from both. On the right, the same analysis with the
 Europeans alone. With Africa out of the way, the axes show finer structure: the Finns separate
 along PC1, and PC2 runs roughly from north (British and Utah) to south (Tuscan). With a large enough
 sample, PCs within Europe famously draw a recognisable map of the continent [@9].
 
-The projected relatives (open diamonds) land right next to their own populations. Projection
-shrinks scores a little toward zero, more so for later PCs; for a handful of people it makes no
-practical difference.
+Then something the plot doesn't show. In the whole cohort, PCs 4, 5 and 6 each belong to one of
+our three British cousin pairs: the two cousins score about 0.5 and everyone else sits near zero.
+In the Europe-only PCA they take PCs 3, 4 and 5. Three pairs of cousins among 443 people were
+enough to claim their own axes, ahead of any real ancestry. That's why many studies remove
+relatives down to third degree (KING above 0.0442) before the PCA, even when they keep them for the
+scan. In our scan it does no harm, as we'll see: ten PCs include those three, which cost three
+degrees of freedom and nothing else. But if you only used five PCs, three of them would be
+describing families.
 
 ## What ancestry does to a scan
 
@@ -178,21 +183,21 @@ Now the experiment. I made up a trait for our unrelated people with two ingredie
   measures differently.
 - **One real causal variant** that explains 10% of the trait's variance. I picked it at random
   among variants that are common in both Europeans and Yoruba, *with the same frequency in both*,
-  so that it is not itself tied to ancestry. It is [[RUN: causal.tsv id]].
+  so that it is not itself tied to ancestry. It is chr1:101808392:G:T, at 57% in our Europeans
+  and 56% in our Yoruba.
 
 Then I ran the same linear association scan across every common variant in the genome, about
-[[RUN: confounding_models variants]] of them, first with no correction at all:
+5.7 million of them, first with no correction at all.
 
-<iframe src="/finemap/1.3/manhattan.html" title="Manhattan plots of the scan with no correction and with ten principal components" width="100%" height="620" style="border:0;" loading="lazy"></iframe>
+This is the chopsticks gene, many times over. With no correction, the scan finds 56,571
+genome-wide hits, and 56,548 of them are nowhere near the causal variant; they fall in 314
+separate places across the genome. Every one of them is a variant whose frequency differs between
+the Yoruba and the Europeans, or among the Europeans. The real causal variant is there, at
+$p \approx 1.5 \times 10^{-12}$, but it's one peak among 315, with nothing to tell it apart from
+the false ones.
 
-The top panel is the chopsticks gene, many times over. With no correction, the scan finds
-[[RUN: none hits]] genome-wide hits in [[RUN: none false_loci]] separate places, and
-[[RUN: none false_hits]] of them are nowhere near the causal variant. Every one of them is a variant
-whose frequency differs between the Yoruba and the Europeans, or among the Europeans. The real
-causal variant, in orange, [[RUN: none causal_found / causal_mlog10p: e.g. "is there, but it's lost among the false ones" or "doesn't even reach the line"]].
-
-The bottom panel is the same scan with the first ten PCs as covariates. The false hits are gone,
-and the causal variant stands alone at $p = $ [[RUN: pc10 causal p]].
+Run the same scan with the first ten PCs as covariates and the false hits are gone. All 13 hits
+left sit at the causal variant, which stands alone at $p \approx 2 \times 10^{-13}$.
 
 A good single number for how much a scan is distorted is the **genomic inflation factor**,
 $\lambda$: the median of the scan's test statistics divided by the median we'd expect if nothing
@@ -207,16 +212,17 @@ On the left, $\lambda$ and the number of false loci as we add PCs:
 
 | Correction | $\lambda$ | Genome-wide hits | False loci | Causal variant $-\log_{10} p$ |
 |---|---|---|---|---|
-| none | [[RUN]] | [[RUN]] | [[RUN]] | [[RUN]] |
-| PC1 | [[RUN]] | [[RUN]] | [[RUN]] | [[RUN]] |
-| PC1–2 | [[RUN]] | [[RUN]] | [[RUN]] | [[RUN]] |
-| PC1–3 | [[RUN]] | [[RUN]] | [[RUN]] | [[RUN]] |
-| PC1–5 | [[RUN]] | [[RUN]] | [[RUN]] | [[RUN]] |
-| PC1–10 | [[RUN]] | [[RUN]] | [[RUN]] | [[RUN]] |
-| population labels | [[RUN]] | [[RUN]] | [[RUN]] | [[RUN]] |
-| genomic control | 1.00 | [[RUN]] | [[RUN]] | [[RUN]] |
+| none | 5.99 | 56,571 | 314 | 11.8 |
+| PC1 | 1.20 | 13 | 0 | 13.8 |
+| PC1–2 | 1.02 | 13 | 0 | 12.6 |
+| PC1–3 | 1.01 | 13 | 0 | 12.9 |
+| PC1–5 | 1.01 | 13 | 0 | 12.7 |
+| PC1–10 | 1.02 | 13 | 0 | 12.7 |
+| population labels | 1.01 | 13 | 0 | 13.0 |
+| genomic control | 1.00 | 0 | 0 | 2.4 |
 
-PC1 alone, the Africa–Europe axis, removes most of the damage. A couple more mop up the differences
+PC1 alone, the Africa–Europe axis, removes most of the damage: $\lambda$ falls from 6 to 1.2 and
+every false locus disappears. A couple more mop up the differences
 among Europeans, and after that extra PCs change almost nothing. They cost almost nothing either: a
 few degrees of freedom out of several hundred. That is why "the first ten PCs" is a common default.
 In a bigger study with finer structure you'd look at the plot of the PCs themselves and at $\lambda$,
@@ -230,7 +236,9 @@ The last row is the oldest fix, **genomic control** [@8]: run the uncorrected sc
 test statistic by $\lambda$. It makes the median right by construction, and the QQ plot on the
 right looks well behaved. But it treats every variant alike, when structure hits the most
 differentiated variants hardest. Dividing by one number is too much for the many innocent variants
-and too little for the worst ones. In our scan it [[RUN: gc hits/false_loci/causal]]. Genomic
+and too little for the worst ones. In our scan it does remove every false hit, but it takes the
+real one with it: the causal variant falls to $p \approx 0.004$, nowhere near genome-wide
+significance. Genomic
 control is still useful as a check, but not as the correction.
 
 The modern approach, and the one most large studies use, is a **linear mixed model** [@11,15].
@@ -247,7 +255,8 @@ this post stops there.
 2. **Kinship with KING.** It isn't fooled by ancestry. Look at every pair closer than second
    degree; duplicates are almost always mistakes.
 3. **Remove one of each close pair** before PCA, or use a mixed model that keeps them.
-4. **PCA on the unrelated people**, then project the rest. Plot PC1 against PC2, and look.
+4. **PCA on the unrelated people**, then project the rest. Plot PC1 against PC2, and look. Check
+   the later PCs too: one that only two or three people load on is a family, not ancestry.
 5. **Correct the scan.** Add PCs as covariates (ten is a fine default) or use a mixed model.
 6. **Check $\lambda$ and the QQ plot.** Close to 1 means the correction worked; a real polygenic
    trait in a big study can push it a little above 1 honestly (post 2.1 explains why).

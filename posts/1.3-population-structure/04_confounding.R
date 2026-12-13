@@ -179,11 +179,13 @@ mid <- offset + size / 2
 panel <- function(tag, title) {
   r <- keepers[[tag]]
   mlp <- -log10(r$p)
-  sel <- mlp > 2 | (seq_len(nrow(r)) - 1L) %% 100L == 0L
-  r <- r[sel]; mlp <- mlp[sel]
+  # millions of points will not fit in a web page: keep one variant per 2 Mb x 0.2 (-log10 p) cell,
+  # which draws the same picture, and every variant near the causal one
+  near <- r$chr == cchr & abs(r$pos - cpos) <= WINDOW
+  sel <- near | !duplicated(data.frame(r$chr, r$pos %/% 2e6, round(mlp / 0.2)))
+  r <- r[sel]; mlp <- mlp[sel]; near <- near[sel]
   gx <- r$pos + offset[r$chr]
   odd <- (match(r$chr, chroms) - 1L) %% 2L
-  near <- r$chr == cchr & abs(r$pos - cpos) <= WINDOW
   f <- plot_ly()
   for (grp in list(list(odd == 0 & !near, COLORS[["blue"]], "variant", 3), list(odd == 1 & !near, "#6da7ec", "variant", 3),
                    list(near, COLORS[["orange"]], "within 1 Mb of the causal variant", 6))) {
