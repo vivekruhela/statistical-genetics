@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #SBATCH --job-name=statgen-post-1.3
-#SBATCH --constraint=cpu16mem128b
-#SBATCH --cpus-per-task=4
-#SBATCH --mem=24G
+#SBATCH --constraint=cpu8mem64b
+#SBATCH --cpus-per-task=2
+#SBATCH --mem=56G
 #SBATCH --time=02:00:00
 #SBATCH --output=statgen-post-1.3-%j.log
 # Post 1.3 as a Slurm job on a compute node: both tracks and the R = Python check.
